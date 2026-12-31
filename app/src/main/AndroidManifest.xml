@@ -89,7 +89,7 @@
            android:name="io.github.ratul.topactivity.App"
            android:icon="@mipmap/ic_launcher"
             android:supportsRtl="true"
-           android:label="MP Manager">
+           android:label="MP Audit Helper">
         <activity
             android:theme="@style/Theme.MPManager.Splash"
             android:name="io.github.abdurazaaqmohammed.ui.main.MainActivity"
@@ -98,6 +98,11 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="true">
         </activity>
+        <activity
+            android:name="io.github.abdurazaaqmohammed.LiveShizukuAuditActivity"
+            android:label="MP Audit Helper"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:exported="true" />
         <activity
             android:name="io.github.abdurazaaqmohammed.ui.system.linux.CortexShellActivity"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
