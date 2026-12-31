@@ -401,6 +401,28 @@ public final class LiveShizukuAuditActivity extends Activity {
             String list = execText("pm list packages --user " + uid, 30);
             Set<String> pkgs = parsePackages(list);
             out.append("STALE_USER ").append(uid).append(" packages=").append(pkgs.size()).append('\n');
+            Object[] rm = execFull("pm remove-user " + uid, 60);
+            String rmOut = (String) rm[1];
+            String rmErr = (String) rm[2];
+            boolean removed = rmOut.contains("Success") || rmErr.contains("Success");
+            out.append("REMOVE_USER_").append(uid).append(" exit=").append(rm[0])
+                    .append(" out=").append(rmOut.trim())
+                    .append(" err=").append(rmErr.trim()).append('\n');
+            String remain = "?";
+            for (int attempt = 0; removed && attempt < 20; attempt++) {
+                remain = execText("dumpsys package | grep -c 'User " + uid + ":'", 30).trim();
+                if ("0".equals(remain)) break;
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            out.append("USER_REMAINING_STATE_LINES_").append(uid).append("=").append(remain).append('\n');
+            if (removed && "0".equals(remain)) {
+                continue;
+            }
             int success = 0;
             int fail = 0;
             List<String> failures = new ArrayList<>();
@@ -434,6 +456,9 @@ public final class LiveShizukuAuditActivity extends Activity {
         }
         sectionCommand(out, "USER_STATE_LINE_COUNTS_AFTER",
                 "dumpsys package | grep -oE 'User [0-9]+:' | sort | uniq -c", 60);
+        sectionCommand(out, "USER_LIST_VERBOSE_AFTER", "cmd user list -v", 15);
+        sectionCommand(out, "DUMPSYS_USER_USERS_AFTER",
+                "dumpsys user | grep -E 'UserInfo|Cached user'", 15);
         section(out, "USERS_AFTER", execText("pm list users", 15));
         return out.toString();
     }
