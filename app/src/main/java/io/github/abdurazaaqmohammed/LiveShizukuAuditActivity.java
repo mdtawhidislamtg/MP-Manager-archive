@@ -16,6 +16,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -211,7 +214,9 @@ public final class LiveShizukuAuditActivity extends Activity {
                 path = AUDIT_PATH;
             }
             String saveResult = saveReport(path, report);
-            String finalText = "Saved " + path + "\n" + saveResult + "\n\n" + report;
+            String pushResult = pushReport(report);
+            String finalText = "Saved " + path + "\n" + saveResult + "\nlocal_post="
+                    + pushResult + "\n\n" + report;
             main.post(() -> {
                 running = false;
                 statusView.setText(finalText);
@@ -456,6 +461,8 @@ public final class LiveShizukuAuditActivity extends Activity {
         }
         sectionCommand(out, "USER_STATE_LINE_COUNTS_AFTER",
                 "dumpsys package | grep -oE 'User [0-9]+:' | sort | uniq -c", 60);
+        sectionCommand(out, "USER10_RESIDUAL_LINES",
+                "dumpsys package | grep -n -B4 -A2 'User 10:' | head -80", 60);
         sectionCommand(out, "USER_LIST_VERBOSE_AFTER", "cmd user list -v", 15);
         sectionCommand(out, "DUMPSYS_USER_USERS_AFTER",
                 "dumpsys user | grep -E 'UserInfo|Cached user'", 15);
@@ -467,6 +474,26 @@ public final class LiveShizukuAuditActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         for (String line : lines) sb.append(line).append('\n');
         return sb.toString();
+    }
+
+    private String pushReport(String report) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL("http://127.0.0.1:18080/report").openConnection();
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(5000);
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(report.getBytes(StandardCharsets.UTF_8));
+            }
+            return "HTTP " + conn.getResponseCode();
+        } catch (Throwable t) {
+            return "FAIL " + t;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private String saveReport(String path, String report) {
