@@ -164,7 +164,16 @@ public final class LiveShizukuAuditActivity extends Activity {
 
     private String mode() {
         String m = getIntent() == null ? null : getIntent().getStringExtra("mode");
-        return "clean".equals(m) ? "clean" : "audit";
+        if ("clean".equals(m)) return "clean";
+        if ("sh".equals(m)) return "sh";
+        return "audit";
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        startFlow();
     }
 
     private void setStatus(String text) {
@@ -209,6 +218,9 @@ public final class LiveShizukuAuditActivity extends Activity {
             if ("clean".equals(mode())) {
                 report = executeCleanup();
                 path = CLEAN_PATH;
+            } else if ("sh".equals(mode())) {
+                report = executeShell();
+                path = "/sdcard/Download/mp-sh-report.txt";
             } else {
                 report = executeAudit();
                 path = AUDIT_PATH;
@@ -373,6 +385,23 @@ public final class LiveShizukuAuditActivity extends Activity {
             i++;
         }
         return sb.toString();
+    }
+
+    private String executeShell() {
+        StringBuilder out = new StringBuilder();
+        String cmd = getIntent() == null ? null : getIntent().getStringExtra("cmd");
+        out.append("time=").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())).append('\n');
+        out.append("cmd=").append(cmd).append('\n');
+        if (cmd == null || cmd.trim().isEmpty()) {
+            out.append("(empty cmd)\n");
+            return out.toString();
+        }
+        Object[] r = execFull(cmd, 60);
+        out.append("exit=").append(r[0]).append('\n');
+        out.append("stdout:\n").append(r[1]).append('\n');
+        out.append("stderr:\n").append(r[2]).append('\n');
+        if (r[3] != null) out.append("exception=").append(r[3]).append('\n');
+        return out.toString();
     }
 
     private String executeCleanup() {
