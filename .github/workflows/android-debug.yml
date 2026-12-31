@@ -14,6 +14,10 @@ on:
         description: 'Install alongside main app (.editorregression suffix)'
         type: boolean
         default: false
+      app_id_suffix:
+        description: 'Optional custom applicationId suffix (without dot)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -65,6 +69,7 @@ jobs:
         env:
           FLAVOR: ${{ inputs.flavor || 'full' }}
           SIDE_BY_SIDE: ${{ inputs.side_by_side || 'false' }}
+          APP_ID_SUFFIX: ${{ inputs.app_id_suffix || '' }}
           CCACHE_MAXSIZE: 300M
           CCACHE_COMPRESS: '1'
         run: |
@@ -76,6 +81,10 @@ jobs:
           fi
           ARGS=(-Pmp.arm64Only=true -Pmp.ccache=true)
           if [ "$SIDE_BY_SIDE" = "true" ]; then
+            ARGS+=(-PeditorRegressionBuild)
+          fi
+          if [ -n "$APP_ID_SUFFIX" ]; then
+            sed -i "s/\.editorregression/.${APP_ID_SUFFIX}/g" app/build.gradle
             ARGS+=(-PeditorRegressionBuild)
           fi
           ./gradlew "$TASK" "${ARGS[@]}" -x lint --no-daemon
