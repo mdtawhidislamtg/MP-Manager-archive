@@ -206,6 +206,7 @@ public final class LiveShizukuFixActivity extends Activity {
         out.append("target=").append(TARGET).append('\n');
         out.append("report=").append(REPORT_NAME).append('\n');
 
+        section(out, "ID");
         section(out, "USERS", exec("pm list users"));
 
         section(out, "PACKAGES_BEFORE", exec("pm list packages -u -f | grep -i abdurazaaq"));
